@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NMHUB</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body,html{width:100%;height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#121212;color:#fff;overflow:hidden;display:flex;flex-direction:column}
+
+/* SPLASH */
+#splash{position:fixed;inset:0;z-index:9999;background:#0d0d0d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;transition:opacity .5s}
+#splash.fade{opacity:0;pointer-events:none}
+#splash.gone{display:none}
+.sp-logo{font-size:52px;font-weight:800;letter-spacing:.08em;background:linear-gradient(135deg,#4a90e2,#9b59b6,#e74c3c);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sp-tag{color:rgba(255,255,255,.35);font-size:14px;letter-spacing:.1em}
+.sp-bar-w{width:180px;height:3px;background:rgba(255,255,255,.08);border-radius:3px;overflow:hidden;margin-top:10px}
+.sp-bar{height:100%;width:0;background:linear-gradient(90deg,#4a90e2,#9b59b6);border-radius:3px;transition:width .85s ease}
+
+/* TAB BAR */
+#tab-bar{background:#161616;display:flex;align-items:flex-end;padding:6px 8px 0;gap:3px;border-bottom:1px solid #2d2d2d;overflow-x:auto;scrollbar-width:none;flex-shrink:0}
+#tab-bar::-webkit-scrollbar{display:none}
+.tab{display:flex;align-items:center;gap:6px;background:#252525;border-radius:8px 8px 0 0;padding:6px 8px 6px 10px;min-width:110px;max-width:180px;cursor:pointer;font-size:12px;color:#888;border:1px solid #333;border-bottom:1px solid #2d2d2d;transition:background .15s,color .15s;flex-shrink:0;position:relative;bottom:-1px}
+.tab.active{background:#1e1e1e;color:#fff;border-color:#3a3a3a;border-bottom-color:#1e1e1e}
+.tab:not(.active):hover{background:#2a2a2a;color:#ccc}
+.tab-title{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tab-x{background:none;border:none;color:#555;cursor:pointer;padding:1px 3px;font-size:13px;line-height:1;border-radius:3px;flex-shrink:0}
+.tab-x:hover{background:rgba(255,255,255,.12);color:#fff}
+#btn-new-tab{background:none;border:none;color:#666;font-size:20px;cursor:pointer;padding:4px 10px 8px;border-radius:6px;transition:color .15s;flex-shrink:0;line-height:1}
+#btn-new-tab:hover{color:#fff}
+
+/* NAVBAR */
+.navbar{background:#1e1e1e;padding:8px 12px;display:flex;align-items:center;gap:8px;border-bottom:1px solid #2d2d2d;position:relative;z-index:100;flex-shrink:0}
+.nbtn{background:none;border:none;color:#aaa;font-size:17px;cursor:pointer;padding:4px 7px;border-radius:4px;transition:background .2s,color .2s;flex-shrink:0;line-height:1}
+.nbtn:hover{background:#333;color:#fff}
+.addr-wrap{flex:1;position:relative;display:flex;align-items:center;background:#2a2a2a;border:1px solid #3a3a3a;border-radius:20px;padding:6px 14px;transition:border-color .2s,background .2s}
+.addr-wrap:focus-within{border-color:#4a90e2;background:#333}
+.addr-wrap input{width:100%;background:none;border:none;outline:none;color:#fff;font-size:13px}
+.addr-wrap input::placeholder{color:#666}
+#ac-list{display:none;position:absolute;top:calc(100% + 6px);left:0;right:0;background:#2a2a2a;border:1px solid #3a3a3a;border-radius:12px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.5);z-index:200}
+#ac-list.open{display:block}
+.ac-item{padding:9px 14px;font-size:13px;color:#ccc;cursor:pointer;display:flex;align-items:center;gap:9px;transition:background .12s}
+.ac-item:hover,.ac-item.hi{background:#3a3a3a;color:#fff}
+.go-btn{background:#4a90e2;color:#fff;border:none;padding:6px 16px;border-radius:20px;font-weight:500;font-size:13px;cursor:pointer;transition:background .2s;flex-shrink:0}
+.go-btn:hover{background:#357abd}
+#btn-bm{background:none;border:none;color:#777;font-size:17px;cursor:pointer;padding:4px 7px;border-radius:4px;transition:color .2s,background .2s;flex-shrink:0;line-height:1}
+#btn-bm:hover{background:#333;color:#fff}
+#btn-bm.saved{color:#f5c518}
+
+/* MAIN */
+#main{flex:1;display:flex;overflow:hidden}
+
+/* SIDEBAR */
+#sb{width:228px;flex-shrink:0;background:#181818;display:flex;flex-direction:column;transition:width .25s,opacity .25s;overflow:hidden}
+#sb.off{width:0;opacity:0;pointer-events:none}
+#sb-in{width:228px;display:flex;flex-direction:column;height:100%}
+#sb-hd{padding:12px 12px 10px;border-bottom:1px solid #252525;flex-shrink:0}
+.sb-logo{font-size:14px;font-weight:700;letter-spacing:.08em;margin-bottom:10px;background:linear-gradient(135deg,#4a90e2,#9b59b6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.pills{display:flex;flex-wrap:wrap;gap:4px}
+.pill{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);border-radius:20px;padding:3px 9px;font-size:11px;color:#999;cursor:pointer;transition:background .12s,color .12s;white-space:nowrap}
+.pill:hover{background:rgba(255,255,255,.1);color:#fff}
+.pill.on{background:rgba(74,144,226,.2);color:#6ab0ff;border-color:rgba(74,144,226,.4)}
+#sb-scroll{flex:1;overflow-y:auto;padding:8px 8px 20px;scrollbar-width:thin;scrollbar-color:#2a2a2a transparent}
+#sb-scroll::-webkit-scrollbar{width:4px}
+#sb-scroll::-webkit-scrollbar-thumb{background:#2a2a2a;border-radius:2px}
+.sec{display:none}
+.sec.on{display:block}
+.sec h3{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:rgba(255,255,255,.3);margin:10px 3px 7px;font-weight:600}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.card{display:flex;flex-direction:column;align-items:center;gap:4px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);border-radius:9px;padding:9px 5px;cursor:pointer;text-align:center;transition:background .12s}
+.card:hover{background:rgba(255,255,255,.09)}
+.card span{font-size:11px;color:#bbb;line-height:1.3;word-break:break-word}
+.em{font-size:20px;line-height:1}
+.bm-item{display:flex;align-items:center;gap:7px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);border-radius:8px;padding:7px 9px;cursor:pointer;transition:background .12s;margin-bottom:4px}
+.bm-item:hover{background:rgba(255,255,255,.08)}
+.bm-ttl{flex:1;font-size:12px;color:#ccc;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bm-host{font-size:10px;color:#555;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bm-del{background:none;border:none;color:#444;cursor:pointer;font-size:13px;padding:2px 4px;border-radius:3px;flex-shrink:0}
+.bm-del:hover{color:#ff6666;background:rgba(255,60,60,.12)}
+.bm-empty{font-size:12px;color:rgba(255,255,255,.22);text-align:center;padding:18px 8px;line-height:1.7}
+
+/* EDGE TAB */
+#sb-tab{width:14px;flex-shrink:0;background:#1a1a1a;border:none;border-right:1px solid #2a2a2a;color:#444;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:10px;transition:background .15s,color .15s}
+#sb-tab:hover{background:#252525;color:#aaa}
+
+/* CONTENT */
+.content{flex:1;position:relative;overflow:hidden}
+#loader{position:absolute;inset:0;background:#121212;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:40;opacity:0;pointer-events:none;transition:opacity .25s}
+#loader.on{opacity:1;pointer-events:all}
+.spin{width:36px;height:36px;border:3px solid rgba(74,144,226,.12);border-top-color:#4a90e2;border-radius:50%;animation:sp .75s linear infinite;margin-bottom:12px}
+@keyframes sp{to{transform:rotate(360deg)}}
+#loader p{color:rgba(255,255,255,.3);font-size:13px}
+#err-bar{display:none;position:absolute;bottom:0;left:0;right:0;background:#c0392b;color:#fff;font-size:12px;padding:8px 14px;z-index:50;line-height:1.5}
+
+/* HOME */
+.home{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#121212;z-index:10}
+.home.off{display:none}
+.home-title{font-size:34px;font-weight:800;letter-spacing:.05em;background:linear-gradient(135deg,#4a90e2,#9b59b6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:6px}
+.home-sub{color:rgba(255,255,255,.35);font-size:13px;margin-bottom:26px}
+.eng-row{display:flex;gap:7px;flex-wrap:wrap;justify-content:center}
+.ebtn{display:flex;align-items:center;gap:5px;background:rgba(255,255,255,.05);color:rgba(255,255,255,.5);border:1px solid rgba(255,255,255,.1);border-radius:50px;padding:5px 12px;font-family:inherit;font-size:12px;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+.ebtn:hover{background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.25)}
+.ebtn.on{background:rgba(74,144,226,.18);color:#fff;border-color:rgba(74,144,226,.45)}
+.ebtn img{width:12px;height:12px}
+.proxy-badge{margin-top:14px;font-size:11px;color:rgba(255,255,255,.22);display:flex;align-items:center;gap:5px}
+.dot{width:6px;height:6px;border-radius:50%;background:#4caf50}
+
+/* FRAMES */
+.frame{position:absolute;inset:0;width:100%;height:100%;border:none;background:#fff;display:none}
+.frame.on{display:block}
+
+/* SETTINGS */
+#set-ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:500;align-items:center;justify-content:center}
+#set-ov.on{display:flex}
+#set-box{background:#1e1e1e;border:1px solid #2d2d2d;border-radius:16px;padding:24px 28px;width:400px;max-width:92vw;max-height:85vh;overflow-y:auto;box-shadow:0 24px 64px rgba(0,0,0,.75);scrollbar-width:thin;scrollbar-color:#333 transparent}
+#set-box::-webkit-scrollbar{width:4px}
+#set-box::-webkit-scrollbar-thumb{background:#333}
+#set-box h2{font-size:16px;margin-bottom:18px}
+.sg{margin-bottom:16px}
+.sg>label{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:rgba(255,255,255,.4);margin-bottom:7px}
+.sg select{width:100%;background:#252525;border:1px solid #333;border-radius:7px;color:#fff;font-family:inherit;font-size:13px;padding:7px 11px;outline:none;cursor:pointer}
+.sg select:focus{border-color:#4a90e2}
+.tog-row{display:flex;align-items:center;justify-content:space-between}
+.tog-row span{font-size:13px;color:#ccc}
+.tog{width:36px;height:20px;background:#333;border:none;border-radius:10px;position:relative;cursor:pointer;transition:background .2s;flex-shrink:0}
+.tog.on{background:#4a90e2}
+.tog::after{content:'';position:absolute;width:14px;height:14px;background:#fff;border-radius:50%;top:3px;left:3px;transition:left .2s}
+.tog.on::after{left:19px}
+.sg-note{font-size:11px;color:rgba(255,255,255,.28);margin-top:6px;line-height:1.5}
+.add-row{display:flex;gap:6px;margin-top:9px}
+.add-row input{flex:1;background:#252525;border:1px solid #333;border-radius:7px;color:#fff;font-family:inherit;font-size:12px;padding:6px 11px;outline:none}
+.add-row input:focus{border-color:#4a90e2}
+.add-row button{background:#4a90e2;color:#fff;border:none;border-radius:7px;padding:6px 13px;font-size:12px;cursor:pointer;font-family:inherit}
+.add-row button:hover{background:#357abd}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.chip{display:flex;align-items:center;gap:4px;background:#252525;border:1px solid #333;border-radius:20px;padding:3px 9px;font-size:11px;color:#bbb}
+.chip button{background:none;border:none;color:#555;cursor:pointer;font-size:12px;padding:0 1px;line-height:1}
+.chip button:hover{color:#ff6666}
+.set-done{width:100%;background:#252525;border:1px solid #333;color:#fff;border-radius:7px;padding:9px;font-family:inherit;font-size:13px;cursor:pointer;transition:background .2s;margin-top:6px}
+.set-done:hover{background:#2e2e2e}
+</style>
+</head>
+<body>
+
+<div id="splash">
+  <div class="sp-logo">NMHUB</div>
+  <div class="sp-tag">YOUR GATEWAY TO THE FREE WEB</div>
+  <div class="sp-bar-w"><div class="sp-bar" id="sp-bar"></div></div>
+</div>
+
+<div id="tab-bar"><button id="btn-new-tab" title="New tab">+</button></div>
+
+<div class="navbar">
+  <button class="nbtn" id="btn-sb" title="Sidebar">☰</button>
+  <button class="nbtn" id="btn-back" title="Back">↩</button>
+  <button class="nbtn" id="btn-fwd" title="Forward">↪</button>
+  <button class="nbtn" id="btn-reload" title="Reload">⟳</button>
+  <div class="addr-wrap" id="addr-wrap">
+    <input type="text" id="url-in" placeholder="Search or enter a URL…" autocomplete="off"/>
+    <div id="ac-list"></div>
+  </div>
+  <button class="go-btn" id="btn-go">Go</button>
+  <button id="btn-bm" title="Bookmark">☆</button>
+  <button class="nbtn" id="btn-set" title="Settings">⚙</button>
+</div>
+
+<div id="main">
+  <div id="sb">
+    <div id="sb-in">
+      <div id="sb-hd">
+        <div class="sb-logo">NMHUB</div>
+        <div class="pills" id="pills">
+          <button class="pill on" data-s="bm">⭐ Bookmarks</button>
+          <button class="pill" data-s="games">🎮 Games</button>
+          <button class="pill" data-s="music">🎵 Music</button>
+          <button class="pill" data-s="movies">🎬 Movies</button>
+          <button class="pill" data-s="social">💬 Social</button>
+          <button class="pill" data-s="study">📚 Study</button>
+          <button class="pill" data-s="tools">🔧 Tools</button>
+        </div>
+      </div>
+      <div id="sb-scroll">
+        <div class="sec on" data-s="bm"><h3>Your Bookmarks</h3><div id="bm-list"></div></div>
+
+        <div class="sec" data-s="games"><h3>Popular Games</h3><div class="grid">
+          <div class="card" data-u="https://www.coolmathgames.com"><span class="em">🧮</span><span>CoolMath</span></div>
+          <div class="card" data-u="https://poki.com"><span class="em">🎮</span><span>Poki</span></div>
+          <div class="card" data-u="https://1v1.lol"><span class="em">🔫</span><span>1v1.LOL</span></div>
+          <div class="card" data-u="https://krunker.io"><span class="em">🎯</span><span>Krunker.io</span></div>
+          <div class="card" data-u="https://www.chess.com"><span class="em">♟️</span><span>Chess.com</span></div>
+          <div class="card" data-u="https://slither.io"><span class="em">🐍</span><span>Slither.io</span></div>
+          <div class="card" data-u="https://agar.io"><span class="em">🔵</span><span>Agar.io</span></div>
+          <div class="card" data-u="https://skribbl.io"><span class="em">✏️</span><span>skribbl.io</span></div>
+          <div class="card" data-u="https://2048.org"><span class="em">🔢</span><span>2048</span></div>
+          <div class="card" data-u="https://www.roblox.com"><span class="em">🟥</span><span>Roblox</span></div>
+          <div class="card" data-u="https://www.nytimes.com/games/wordle"><span class="em">📝</span><span>Wordle</span></div>
+          <div class="card" data-u="https://www.miniclip.com"><span class="em">🕹️</span><span>Miniclip</span></div>
+        </div></div>
+
+        <div class="sec" data-s="music"><h3>Music</h3><div class="grid">
+          <div class="card" data-u="https://open.spotify.com"><span class="em">🎵</span><span>Spotify</span></div>
+          <div class="card" data-u="https://soundcloud.com"><span class="em">☁️</span><span>SoundCloud</span></div>
+          <div class="card" data-u="https://music.youtube.com"><span class="em">▶️</span><span>YT Music</span></div>
+          <div class="card" data-u="https://www.pandora.com"><span class="em">📻</span><span>Pandora</span></div>
+          <div class="card" data-u="https://genius.com"><span class="em">💡</span><span>Genius</span></div>
+          <div class="card" data-u="https://www.deezer.com"><span class="em">🎧</span><span>Deezer</span></div>
+          <div class="card" data-u="https://www.last.fm"><span class="em">🎶</span><span>Last.fm</span></div>
+          <div class="card" data-u="https://www.shazam.com"><span class="em">🔍</span><span>Shazam</span></div>
+        </div></div>
+
+        <div class="sec" data-s="movies"><h3>Movies &amp; Video</h3><div class="grid">
+          <div class="card" data-u="https://www.youtube.com"><span class="em">📺</span><span>YouTube</span></div>
+          <div class="card" data-u="https://www.twitch.tv"><span class="em">🟣</span><span>Twitch</span></div>
+          <div class="card" data-u="https://www.netflix.com"><span class="em">🎬</span><span>Netflix</span></div>
+          <div class="card" data-u="https://www.crunchyroll.com"><span class="em">🍜</span><span>Crunchyroll</span></div>
+          <div class="card" data-u="https://www.imdb.com"><span class="em">⭐</span><span>IMDb</span></div>
+          <div class="card" data-u="https://www.dailymotion.com"><span class="em">🎞️</span><span>Dailymotion</span></div>
+          <div class="card" data-u="https://www.disneyplus.com"><span class="em">🏰</span><span>Disney+</span></div>
+          <div class="card" data-u="https://www.primevideo.com"><span class="em">📦</span><span>Prime Video</span></div>
+        </div></div>
+
+        <div class="sec" data-s="social"><h3>Social</h3><div class="grid">
+          <div class="card" data-u="https://www.reddit.com"><span class="em">🔶</span><span>Reddit</span></div>
+          <div class="card" data-u="https://twitter.com"><span class="em">🐦</span><span>Twitter/X</span></div>
+          <div class="card" data-u="https://www.instagram.com"><span class="em">📸</span><span>Instagram</span></div>
+          <div class="card" data-u="https://discord.com/app"><span class="em">💬</span><span>Discord</span></div>
+          <div class="card" data-u="https://www.tiktok.com"><span class="em">🎵</span><span>TikTok</span></div>
+          <div class="card" data-u="https://www.snapchat.com"><span class="em">👻</span><span>Snapchat</span></div>
+          <div class="card" data-u="https://www.pinterest.com"><span class="em">📌</span><span>Pinterest</span></div>
+          <div class="card" data-u="https://www.tumblr.com"><span class="em">📓</span><span>Tumblr</span></div>
+        </div></div>
+
+        <div class="sec" data-s="study"><h3>Study &amp; Learning</h3><div class="grid">
+          <div class="card" data-u="https://en.wikipedia.org"><span class="em">📖</span><span>Wikipedia</span></div>
+          <div class="card" data-u="https://www.khanacademy.org"><span class="em">🎓</span><span>Khan Academy</span></div>
+          <div class="card" data-u="https://quizlet.com"><span class="em">🃏</span><span>Quizlet</span></div>
+          <div class="card" data-u="https://www.wolframalpha.com"><span class="em">🧠</span><span>Wolfram Alpha</span></div>
+          <div class="card" data-u="https://scholar.google.com"><span class="em">🔬</span><span>Scholar</span></div>
+          <div class="card" data-u="https://www.duolingo.com"><span class="em">🦉</span><span>Duolingo</span></div>
+          <div class="card" data-u="https://www.coursera.org"><span class="em">🏫</span><span>Coursera</span></div>
+          <div class="card" data-u="https://www.desmos.com/calculator"><span class="em">📊</span><span>Desmos</span></div>
+        </div></div>
+
+        <div class="sec" data-s="tools"><h3>Tools &amp; Productivity</h3><div class="grid">
+          <div class="card" data-u="https://drive.google.com"><span class="em">💾</span><span>Drive</span></div>
+          <div class="card" data-u="https://docs.google.com"><span class="em">📄</span><span>Docs</span></div>
+          <div class="card" data-u="https://github.com"><span class="em">🐙</span><span>GitHub</span></div>
+          <div class="card" data-u="https://www.canva.com"><span class="em">🎨</span><span>Canva</span></div>
+          <div class="card" data-u="https://www.notion.so"><span class="em">📋</span><span>Notion</span></div>
+          <div class="card" data-u="https://translate.google.com"><span class="em">🌐</span><span>Translate</span></div>
+          <div class="card" data-u="https://chatgpt.com"><span class="em">🤖</span><span>ChatGPT</span></div>
+          <div class="card" data-u="https://replit.com"><span class="em">💻</span><span>Replit</span></div>
+        </div></div>
+      </div>
+    </div>
+  </div>
+
+  <button id="sb-tab" title="Toggle sidebar"><span id="sb-arr">‹</span></button>
+
+  <div class="content" id="content">
+    <div id="loader"><div class="spin"></div><p id="loader-msg">Loading…</p></div>
+    <div id="err-bar"></div>
+    <div class="home" id="home">
+      <div class="home-title">NMHUB</div>
+      <p class="home-sub">Your gateway to the free web.</p>
+      <div class="eng-row" id="eng-row">
+        <button class="ebtn on" data-e="https://www.google.com/search?q=%s"><img src="https://www.google.com/favicon.ico" onerror="this.style.display='none'" alt="">Google</button>
+        <button class="ebtn" data-e="https://duckduckgo.com/?q=%s"><img src="https://duckduckgo.com/favicon.ico" onerror="this.style.display='none'" alt="">DuckDuckGo</button>
+        <button class="ebtn" data-e="https://www.bing.com/search?q=%s"><img src="https://www.bing.com/favicon.ico" onerror="this.style.display='none'" alt="">Bing</button>
+      </div>
+      <div class="proxy-badge"><span class="dot"></span>Client proxy active</div>
+    </div>
+  </div>
+</div>
+
+<div id="set-ov">
+  <div id="set-box">
+    <h2>⚙ Settings</h2>
+    <div class="sg">
+      <label>Default Search Engine</label>
+      <select id="set-eng">
+        <option value="https://www.google.com/search?q=%s">Google</option>
+        <option value="https://duckduckgo.com/?q=%s">DuckDuckGo</option>
+        <option value="https://www.bing.com/search?q=%s">Bing</option>
+      </select>
+    </div>
+    <div class="sg">
+      <label>Direct Sites (bypass proxy)</label>
+      <p class="sg-note" style="margin-bottom:8px">These domains load directly in the iframe instead of going through the proxy.</p>
+      <div class="add-row">
+        <input type="text" id="direct-in" placeholder="e.g. wikipedia.org"/>
+        <button id="direct-add">Add</button>
+      </div>
+      <div class="chips" id="direct-chips"></div>
+    </div>
+    <div class="sg">
+      <label>Autocomplete</label>
+      <div class="tog-row"><span>Show search suggestions</span><button class="tog on" id="tog-ac"></button></div>
+    </div>
+    <div class="sg">
+      <label>Tab Cloaking</label>
+      <div class="tog-row"><span>Disguise as Google Docs</span><button class="tog" id="tog-cloak"></button></div>
+    </div>
+    <button class="set-done" id="set-done">Done</button>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+// ── Splash ────────────────────────────────────────────────────────
+const splash=document.getElementById('splash');
+const spBar=document.getElementById('sp-bar');
+spBar.offsetWidth; spBar.style.width='100%';
+setTimeout(()=>{splash.classList.add('fade');setTimeout(()=>splash.classList.add('gone'),520);},1200);
+
+// ── Prefs ─────────────────────────────────────────────────────────
+function ls(k){return localStorage.getItem(k);}
+function lsJ(k){try{return JSON.parse(localStorage.getItem(k)||'[]');}catch{return[];}}
+const P={
+  engine: ls('p-eng')||'https://www.google.com/search?q=%s',
+  ac:     ls('p-ac')!=='false',
+  cloak:  ls('p-cloak')==='true',
+  direct: lsJ('p-direct'),
+  sbOpen: ls('p-sb')!=='false',
+  bmarks: lsJ('p-bm'),
+};
+function saveP(){
+  localStorage.setItem('p-eng',P.engine);
+  localStorage.setItem('p-ac',P.ac);
+  localStorage.setItem('p-cloak',P.cloak);
+  localStorage.setItem('p-direct',JSON.stringify(P.direct));
+  localStorage.setItem('p-sb',P.sbOpen);
+  localStorage.setItem('p-bm',JSON.stringify(P.bmarks));
+}
+
+// ── Init UI ───────────────────────────────────────────────────────
+document.getElementById('set-eng').value=P.engine;
+setTog('tog-ac',P.ac); setTog('tog-cloak',P.cloak);
+syncEngs(); applyCloak(P.cloak); applySb(P.sbOpen);
+renderChips(); renderBmarks();
+
+function setTog(id,on){document.getElementById(id).classList.toggle('on',on);}
+function syncEngs(){document.querySelectorAll('.ebtn').forEach(b=>b.classList.toggle('on',b.dataset.e===P.engine));}
+function applyCloak(on){
+  document.title=on?'Google Docs':'NMHUB';
+  let lnk=document.querySelector("link[rel~='icon']");
+  if(!lnk){lnk=document.createElement('link');lnk.rel='icon';document.head.appendChild(lnk);}
+  lnk.href=on?'https://ssl.gstatic.com/docs/documents/images/kix-favicon7.ico':'data:,';
+}
+function applySb(open){
+  document.getElementById('sb').classList.toggle('off',!open);
+  document.getElementById('sb-arr').textContent=open?'‹':'›';
+}
+
+// ── Chips ─────────────────────────────────────────────────────────
+function renderChips(){
+  const c=document.getElementById('direct-chips');
+  c.innerHTML=P.direct.map((s,i)=>`<div class="chip">${eh(s)}<button data-i="${i}">×</button></div>`).join('');
+  c.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{P.direct.splice(+b.dataset.i,1);saveP();renderChips();}));
+}
+document.getElementById('direct-add').addEventListener('click',()=>{
+  const inp=document.getElementById('direct-in');
+  const v=inp.value.trim().replace(/^https?:\/\//i,'').replace(/\/.*/,'').toLowerCase();
+  if(v&&!P.direct.includes(v)){P.direct.push(v);saveP();renderChips();}
+  inp.value='';
+});
+document.getElementById('direct-in').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('direct-add').click();});
+
+// ── Bookmarks ─────────────────────────────────────────────────────
+function renderBmarks(){
+  const list=document.getElementById('bm-list');
+  if(!P.bmarks.length){list.innerHTML='<div class="bm-empty">No bookmarks yet.<br>Click ☆ while browsing<br>to save a page.</div>';return;}
+  list.innerHTML=P.bmarks.map((b,i)=>`<div class="bm-item" data-u="${eh(b.url)}"><div style="flex:1;min-width:0"><div class="bm-ttl">${eh(b.title)}</div><div class="bm-host">${eh(b.host)}</div></div><button class="bm-del" data-i="${i}">✕</button></div>`).join('');
+  list.querySelectorAll('.bm-item').forEach(el=>{
+    el.addEventListener('click',e=>{if(e.target.classList.contains('bm-del'))return;document.getElementById('url-in').value=el.dataset.u;navigate();});
+  });
+  list.querySelectorAll('.bm-del').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();P.bmarks.splice(+b.dataset.i,1);saveP();renderBmarks();syncBmBtn();}));
+}
+function syncBmBtn(){
+  const tab=tabs.find(t=>t.id===activeId);
+  const url=tab?.url||null;
+  const saved=url&&P.bmarks.some(b=>b.url===url);
+  document.getElementById('btn-bm').textContent=saved?'★':'☆';
+  document.getElementById('btn-bm').classList.toggle('saved',!!saved);
+}
+document.getElementById('btn-bm').addEventListener('click',()=>{
+  const tab=tabs.find(t=>t.id===activeId); if(!tab?.url)return;
+  const idx=P.bmarks.findIndex(b=>b.url===tab.url);
+  if(idx>=0){P.bmarks.splice(idx,1);}
+  else{let h='';try{h=new URL(tab.url).hostname;}catch{}P.bmarks.unshift({url:tab.url,title:tab.title||h,host:h});}
+  saveP();renderBmarks();syncBmBtn();
+});
+
+// ── Settings ──────────────────────────────────────────────────────
+document.getElementById('btn-set').addEventListener('click',()=>document.getElementById('set-ov').classList.add('on'));
+document.getElementById('set-done').addEventListener('click',()=>document.getElementById('set-ov').classList.remove('on'));
+document.getElementById('set-ov').addEventListener('click',e=>{if(e.target===document.getElementById('set-ov'))document.getElementById('set-ov').classList.remove('on');});
+document.getElementById('set-eng').addEventListener('change',e=>{P.engine=e.target.value;syncEngs();saveP();});
+document.getElementById('tog-ac').addEventListener('click',function(){P.ac=!P.ac;setTog('tog-ac',P.ac);if(!P.ac)closeAC();saveP();});
+document.getElementById('tog-cloak').addEventListener('click',function(){P.cloak=!P.cloak;setTog('tog-cloak',P.cloak);applyCloak(P.cloak);saveP();});
+
+// ── Sidebar ───────────────────────────────────────────────────────
+function toggleSb(){P.sbOpen=!P.sbOpen;applySb(P.sbOpen);saveP();}
+document.getElementById('btn-sb').addEventListener('click',toggleSb);
+document.getElementById('sb-tab').addEventListener('click',toggleSb);
+document.querySelectorAll('.pill').forEach(p=>p.addEventListener('click',()=>{
+  document.querySelectorAll('.pill').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.sec').forEach(x=>x.classList.remove('on'));
+  p.classList.add('on');
+  document.querySelector(`.sec[data-s="${p.dataset.s}"]`).classList.add('on');
+}));
+document.querySelectorAll('.card').forEach(c=>c.addEventListener('click',()=>{if(c.dataset.u){document.getElementById('url-in').value=c.dataset.u;navigate();}}));
+document.querySelectorAll('.ebtn').forEach(b=>b.addEventListener('click',()=>{
+  P.engine=b.dataset.e;syncEngs();document.getElementById('set-eng').value=P.engine;saveP();
+}));
+
+// ── Tab system ────────────────────────────────────────────────────
+let tabs=[],activeId=null;
+const tabBar=document.getElementById('tab-bar');
+const content=document.getElementById('content');
+
+function mkTab(url){
+  const id=Date.now()+Math.random();
+  const iframe=document.createElement('iframe');
+  iframe.className='frame';
+  iframe.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-popups allow-modals');
+  content.appendChild(iframe);
+  const tab={id,title:'New Tab',url:null,iframe};
+  tabs.push(tab);
+  renderTabs();switchTo(id);
+  if(url)navTo(url);
+  return id;
+}
+function closeTab(id){
+  const idx=tabs.findIndex(t=>t.id===id);if(idx<0)return;
+  tabs[idx].iframe.remove();tabs.splice(idx,1);
+  if(!tabs.length){mkTab();return;}
+  if(activeId===id)switchTo(tabs[Math.min(idx,tabs.length-1)].id);
+  renderTabs();
+}
+function switchTo(id){
+  activeId=id;const tab=tabs.find(t=>t.id===id);if(!tab)return;
+  tabs.forEach(t=>t.iframe.classList.toggle('on',t.id===id));
+  document.getElementById('home').classList.toggle('off',!!tab.url);
+  document.getElementById('url-in').value=tab.url||'';
+  renderTabs();syncBmBtn();
+}
+function setTabTitle(id,title){const t=tabs.find(t=>t.id===id);if(t&&title){t.title=title;renderTabs();}}
+function renderTabs(){
+  const nb=document.getElementById('btn-new-tab');
+  tabBar.innerHTML='';
+  tabs.forEach(tab=>{
+    const el=document.createElement('div');
+    el.className='tab'+(tab.id===activeId?' active':'');
+    el.innerHTML=`<span class="tab-title">${eh(tab.title)}</span><button class="tab-x">×</button>`;
+    el.addEventListener('click',e=>{if(!e.target.classList.contains('tab-x'))switchTo(tab.id);});
+    el.querySelector('.tab-x').addEventListener('click',e=>{e.stopPropagation();closeTab(tab.id);});
+    tabBar.appendChild(el);
+  });
+  tabBar.appendChild(nb);
+}
+document.getElementById('btn-new-tab').addEventListener('click',()=>mkTab());
+
+// ── Loader ────────────────────────────────────────────────────────
+function showLoader(msg){
+  document.getElementById('loader').classList.add('on');
+  document.getElementById('loader-msg').textContent=msg||'Loading…';
+}
+function hideLoader(){document.getElementById('loader').classList.remove('on');}
+function showErr(msg){
+  const b=document.getElementById('err-bar');
+  b.textContent=msg;b.style.display='block';
+  setTimeout(()=>b.style.display='none',5000);
+}
+
+// ── Autocomplete ──────────────────────────────────────────────────
+const acList=document.getElementById('ac-list');
+let acItems=[],acFocus=-1,acTimer=null;
+function closeAC(){acList.classList.remove('open');acList.innerHTML='';acItems=[];acFocus=-1;}
+function renderAC(sugs){
+  if(!sugs.length){closeAC();return;}
+  acItems=sugs;acFocus=-1;
+  acList.innerHTML=sugs.map((s,i)=>`<div class="ac-item" data-i="${i}">🔍 ${eh(s)}</div>`).join('');
+  acList.classList.add('open');
+  acList.querySelectorAll('.ac-item').forEach(el=>el.addEventListener('mousedown',e=>{e.preventDefault();document.getElementById('url-in').value=sugs[+el.dataset.i];closeAC();navigate();}));
+}
+document.getElementById('url-in').addEventListener('input',()=>{
+  clearTimeout(acTimer);const q=document.getElementById('url-in').value.trim();
+  if(!P.ac||!q){closeAC();return;}
+  acTimer=setTimeout(async()=>{
+    try{
+      // Try DuckDuckGo suggestions via CORS proxy
+      const r=await fetch('https://api.allorigins.win/raw?url='+encodeURIComponent('https://duckduckgo.com/ac/?q='+encodeURIComponent(q)+'&type=list'));
+      const d=await r.json();
+      renderAC((Array.isArray(d[1])?d[1]:[]).slice(0,8));
+    }catch{closeAC();}
+  },220);
+});
+document.getElementById('url-in').addEventListener('keydown',e=>{
+  if(acList.classList.contains('open')){
+    if(e.key==='ArrowDown'){e.preventDefault();acFocus=Math.min(acFocus+1,acItems.length-1);hiAC();}
+    else if(e.key==='ArrowUp'){e.preventDefault();acFocus=Math.max(acFocus-1,-1);hiAC();}
+    else if(e.key==='Escape')closeAC();
+    else if(e.key==='Enter'){if(acFocus>=0){document.getElementById('url-in').value=acItems[acFocus];closeAC();}navigate();}
+  }else if(e.key==='Enter')navigate();
+});
+function hiAC(){acList.querySelectorAll('.ac-item').forEach((el,i)=>el.classList.toggle('hi',i===acFocus));if(acFocus>=0)document.getElementById('url-in').value=acItems[acFocus];}
+document.addEventListener('click',e=>{if(!document.getElementById('addr-wrap').contains(e.target))closeAC();});
+
+// ── CORS proxies (tried in order) ─────────────────────────────────
+const PROXIES=[
+  u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),
+  u=>'https://corsproxy.io/?'+encodeURIComponent(u),
+  u=>'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u),
+];
+
+async function proxyFetch(url){
+  let lastErr;
+  for(const mkUrl of PROXIES){
+    try{
+      const r=await fetch(mkUrl(url),{signal:AbortSignal.timeout(12000)});
+      if(r.ok||(r.status>=200&&r.status<400))return{r,finalUrl:url};
+    }catch(e){lastErr=e;}
+  }
+  throw lastErr||new Error('All proxy services failed for: '+url);
+}
+
+// ── HTML rewriting ────────────────────────────────────────────────
+const NAV_SCRIPT=`<script>(function(){
+var BASE='__BASE__';
+function px(u){if(!u||u.startsWith('#')||u.startsWith('javascript:')||u.startsWith('data:')||u.startsWith('blob:'))return null;try{return new URL(u,BASE).href;}catch{return null;}}
+document.addEventListener('click',function(e){
+  var a=e.target.closest('a[href]');if(!a)return;
+  var h=a.getAttribute('href');if(!h||h.startsWith('#')||h.startsWith('javascript:'))return;
+  var abs=px(h);if(!abs)return;
+  e.preventDefault();e.stopPropagation();
+  try{window.parent.postMessage({type:'nmhub-nav',url:abs},'*');}catch{}
+},true);
+document.addEventListener('submit',function(e){
+  var f=e.target;var a=f.getAttribute('action')||BASE;
+  try{var abs=new URL(a,BASE).href;f.setAttribute('action',abs);e.preventDefault();window.parent.postMessage({type:'nmhub-nav',url:abs+(f.method.toLowerCase()==='get'?'?'+new URLSearchParams(new FormData(f)).toString():''),'*');}catch{}
+},true);
+})()</+'script>';`;
+
+function rewriteHtml(html,base){
+  try{
+    const parser=new DOMParser();
+    const doc=parser.parseFromString(html,'text/html');
+
+    // Remove CSP meta tags
+    doc.querySelectorAll('meta[http-equiv]').forEach(m=>{
+      if(/content-security-policy/i.test(m.getAttribute('http-equiv')||''))m.remove();
+    });
+
+    // Ensure base tag
+    let baseEl=doc.querySelector('base');
+    if(!baseEl){baseEl=doc.createElement('base');if(doc.head)doc.head.insertBefore(baseEl,doc.head.firstChild);else doc.documentElement.insertBefore(baseEl,doc.documentElement.firstChild);}
+    baseEl.setAttribute('href',base);
+
+    // Inject navigation interceptor
+    const script=doc.createElement('script');
+    script.textContent=`(function(){
+var BASE=${JSON.stringify(base)};
+document.addEventListener('click',function(e){
+  var a=e.target.closest('a[href]');if(!a)return;
+  var h=a.getAttribute('href');
+  if(!h||h.startsWith('#')||h.startsWith('javascript:'))return;
+  var abs;try{abs=new URL(h,BASE).href;}catch{return;}
+  if(!abs.startsWith('http'))return;
+  e.preventDefault();e.stopPropagation();
+  try{window.parent.postMessage({type:'nmhub-nav',url:abs},'*');}catch{}
+},true);
+document.addEventListener('submit',function(e){
+  var f=e.target;var act=f.getAttribute('action')||BASE;
+  var abs;try{abs=new URL(act,BASE).href;}catch{return;}
+  e.preventDefault();
+  if(f.method&&f.method.toLowerCase()==='get'){
+    try{abs=abs.split('?')[0]+'?'+new URLSearchParams(new FormData(f)).toString();}catch{}
+  }
+  try{window.parent.postMessage({type:'nmhub-nav',url:abs},'*');}catch{}
+},true);
+})();`;
+    if(doc.head)doc.head.appendChild(script);
+    else doc.body?.prepend(script);
+
+    return '<!DOCTYPE html>'+doc.documentElement.outerHTML;
+  }catch{
+    // Fallback: raw injection
+    const tag=`<base href="${base}">`;
+    if(html.includes('<head>'))html=html.replace('<head>','<head>'+tag);
+    else html=tag+html;
+    return html;
+  }
+}
+
+// ── Navigate ──────────────────────────────────────────────────────
+function hostOf(url){try{return new URL(url).hostname.replace(/^www\./,'');}catch{return '';}}
+function resolveUrl(input){
+  input=(input||'').trim();if(!input)return null;
+  try{return new URL(input).toString();}catch{}
+  try{const u=new URL('https://'+input);if(u.hostname.includes('.'))return u.toString();}catch{}
+  return P.engine.replace('%s',encodeURIComponent(input));
+}
+function isDirect(url){const h=hostOf(url);return P.direct.some(s=>h===s||h.endsWith('.'+s)||s.endsWith('.'+h));}
+
+async function navTo(url){
+  const tab=tabs.find(t=>t.id===activeId);if(!tab)return;
+  tab.url=url;tab.title=hostOf(url)||'Loading…';
+  document.getElementById('home').classList.add('off');
+  tab.iframe.classList.add('on');
+  document.getElementById('url-in').value=url;
+  renderTabs();showLoader();
+  document.getElementById('err-bar').style.display='none';
+  syncBmBtn();
+
+  if(isDirect(url)){
+    tab.iframe.src=url;
+    return;
+  }
+
+  try{
+    showLoader('Fetching…');
+    const{r}=await proxyFetch(url);
+    const ct=r.headers.get('content-type')||'';
+
+    if(!ct.includes('text/html')){
+      // Non-HTML: load directly
+      tab.iframe.src=url;
+      setTabTitle(activeId,hostOf(url));
+      hideLoader();
+      return;
+    }
+
+    const html=await r.text();
+    const rewritten=rewriteHtml(html,url);
+    tab.iframe.srcdoc=rewritten;
+    // Title will be set after iframe loads
+    tab.iframe.onload=()=>{
+      hideLoader();
+      try{const t=tab.iframe.contentDocument?.title;if(t)setTabTitle(tab.id,t);}catch{}
+      syncBmBtn();
+    };
+    setTabTitle(tab.id,hostOf(url));
+  }catch(e){
+    hideLoader();
+    showErr('Could not load: '+e.message);
+    // Fallback: try direct load
+    tab.iframe.src=url;
+  }
+}
+
+function navigate(){
+  const url=resolveUrl(document.getElementById('url-in').value);
+  if(!url)return;
+  closeAC();navTo(url);
+}
+
+// postMessage from proxied iframe
+window.addEventListener('message',e=>{
+  if(e.data&&e.data.type==='nmhub-nav'&&e.data.url){
+    document.getElementById('url-in').value=e.data.url;
+    navigate();
+  }
+});
+
+document.getElementById('btn-go').addEventListener('click',navigate);
+document.getElementById('btn-back').addEventListener('click',()=>{const t=tabs.find(t=>t.id===activeId);try{t?.iframe.contentWindow.history.back();}catch{}});
+document.getElementById('btn-fwd').addEventListener('click',()=>{const t=tabs.find(t=>t.id===activeId);try{t?.iframe.contentWindow.history.forward();}catch{}});
+document.getElementById('btn-reload').addEventListener('click',()=>{const t=tabs.find(t=>t.id===activeId);if(t?.url){navTo(t.url);}});
+
+// ── Util ──────────────────────────────────────────────────────────
+function eh(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+// ── Boot ──────────────────────────────────────────────────────────
+mkTab();
+
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NMHUB</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body, html {
+            width: 100%; height: 100%;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #121212; color: #fff; overflow: hidden;
+            display: flex; flex-direction: column;
+        }
+
+        /* ═══ SPLASH ═══ */
+        #splash {
+            position: fixed; inset: 0; z-index: 9999;
+            background: #0d0d0d;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center; gap: 20px;
+            transition: opacity .5s ease;
+        }
+        #splash.fade-out { opacity: 0; pointer-events: none; }
+        #splash.gone { display: none; }
+        .splash-logo {
+            font-size: 52px; font-weight: 800; letter-spacing: .08em;
+            background: linear-gradient(135deg, #4a90e2, #9b59b6, #e74c3c);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .splash-tagline { color: rgba(255,255,255,.35); font-size: 14px; letter-spacing: .1em; }
+        .splash-bar-wrap {
+            width: 180px; height: 3px; background: rgba(255,255,255,.08);
+            border-radius: 3px; overflow: hidden; margin-top: 10px;
+        }
+        .splash-bar { height: 100%; width: 0; border-radius: 3px;
+            background: linear-gradient(90deg, #4a90e2, #9b59b6); transition: width .8s ease; }
+
+        /* ═══ TAB BAR ═══ */
+        #tab-bar {
+            background: #161616; display: flex; align-items: flex-end;
+            padding: 6px 8px 0 8px; gap: 3px;
+            border-bottom: 1px solid #2d2d2d;
+            overflow-x: auto; overflow-y: hidden;
+            scrollbar-width: none; flex-shrink: 0;
+        }
+        #tab-bar::-webkit-scrollbar { display: none; }
+        .tab {
+            display: flex; align-items: center; gap: 6px;
+            background: #252525; border-radius: 8px 8px 0 0;
+            padding: 6px 8px 6px 10px; min-width: 110px; max-width: 180px;
+            cursor: pointer; font-size: 12px; color: #888;
+            border: 1px solid #333; border-bottom: 1px solid #2d2d2d;
+            transition: background .15s, color .15s;
+            flex-shrink: 0; position: relative; bottom: -1px;
+        }
+        .tab.active { background: #1e1e1e; color: #fff; border-color: #3a3a3a; border-bottom-color: #1e1e1e; }
+        .tab:not(.active):hover { background: #2a2a2a; color: #ccc; }
+        .tab-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .tab-close {
+            background: none; border: none; color: #555; cursor: pointer;
+            padding: 1px 3px; font-size: 13px; line-height: 1; border-radius: 3px; flex-shrink: 0;
+        }
+        .tab-close:hover { background: rgba(255,255,255,.12); color: #fff; }
+        #btn-new-tab {
+            background: none; border: none; color: #666; font-size: 20px; cursor: pointer;
+            padding: 4px 10px 8px; border-radius: 6px; transition: color .15s; flex-shrink: 0; line-height: 1;
+        }
+        #btn-new-tab:hover { color: #fff; }
+
+        /* ═══ NAVBAR ═══ */
+        .browser-navbar {
+            background: #1e1e1e; padding: 8px 12px;
+            display: flex; align-items: center; gap: 8px;
+            border-bottom: 1px solid #2d2d2d;
+            position: relative; z-index: 100; flex-shrink: 0;
+        }
+        .nav-btn {
+            background: none; border: none; color: #aaa; font-size: 17px; cursor: pointer;
+            padding: 4px 7px; border-radius: 4px; transition: background .2s, color .2s; flex-shrink: 0;
+        }
+        .nav-btn:hover { background: #333; color: #fff; }
+        .icon-btn {
+            background: none; border: none; color: #aaa; font-size: 18px; cursor: pointer;
+            padding: 4px 7px; border-radius: 4px; transition: background .2s, color .2s; flex-shrink: 0; line-height: 1;
+        }
+        .icon-btn:hover { background: #333; color: #fff; }
+        .address-bar-wrapper {
+            flex: 1; position: relative; display: flex; align-items: center;
+            background: #2a2a2a; border: 1px solid #3a3a3a;
+            border-radius: 20px; padding: 6px 14px;
+            transition: border-color .2s, background .2s;
+        }
+        .address-bar-wrapper:focus-within { border-color: #4a90e2; background: #333; }
+        .address-bar-wrapper input {
+            width: 100%; background: none; border: none; outline: none; color: #fff; font-size: 13px;
+        }
+        .address-bar-wrapper input::placeholder { color: #666; }
+        #autocomplete-list {
+            display: none; position: absolute; top: calc(100% + 6px); left: 0; right: 0;
+            background: #2a2a2a; border: 1px solid #3a3a3a; border-radius: 12px; overflow: hidden;
+            box-shadow: 0 8px 24px rgba(0,0,0,.5); z-index: 200;
+        }
+        #autocomplete-list.open { display: block; }
+        .ac-item {
+            padding: 9px 14px; font-size: 13px; color: #ccc;
+            cursor: pointer; display: flex; align-items: center; gap: 9px; transition: background .12s;
+        }
+        .ac-item:hover, .ac-item.focused { background: #3a3a3a; color: #fff; }
+        .go-btn {
+            background: #4a90e2; color: #fff; border: none; padding: 6px 16px; border-radius: 20px;
+            font-weight: 500; font-size: 13px; cursor: pointer; transition: background .2s; flex-shrink: 0;
+        }
+        .go-btn:hover { background: #357abd; }
+        #btn-bookmark {
+            background: none; border: none; color: #777; font-size: 17px; cursor: pointer;
+            padding: 4px 7px; border-radius: 4px; transition: color .2s, background .2s; flex-shrink: 0; line-height: 1;
+        }
+        #btn-bookmark:hover { background: #333; color: #fff; }
+        #btn-bookmark.saved { color: #f5c518; }
+
+        /* ═══ MAIN ROW ═══ */
+        #main-row { flex: 1; display: flex; overflow: hidden; }
+
+        /* ── Sidebar ── */
+        #sidebar {
+            width: 228px; flex-shrink: 0; background: #181818;
+            display: flex; flex-direction: column;
+            transition: width .25s, opacity .25s; overflow: hidden;
+        }
+        #sidebar.collapsed { width: 0; opacity: 0; pointer-events: none; }
+        #sidebar-inner { width: 228px; display: flex; flex-direction: column; height: 100%; }
+        #sidebar-header { padding: 12px 12px 10px; border-bottom: 1px solid #252525; flex-shrink: 0; }
+        .sidebar-logo {
+            font-size: 14px; font-weight: 700; letter-spacing: .08em; margin-bottom: 10px;
+            background: linear-gradient(135deg, #4a90e2, #9b59b6);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .cat-pills { display: flex; flex-wrap: wrap; gap: 4px; }
+        .cat-pill {
+            background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.09);
+            border-radius: 20px; padding: 3px 9px; font-size: 11px; color: #999;
+            cursor: pointer; transition: background .12s, color .12s; white-space: nowrap;
+        }
+        .cat-pill:hover { background: rgba(255,255,255,.1); color: #fff; }
+        .cat-pill.active { background: rgba(74,144,226,.2); color: #6ab0ff; border-color: rgba(74,144,226,.4); }
+        #sidebar-scroll {
+            flex: 1; overflow-y: auto; padding: 8px 8px 20px;
+            scrollbar-width: thin; scrollbar-color: #2a2a2a transparent;
+        }
+        #sidebar-scroll::-webkit-scrollbar { width: 4px; }
+        #sidebar-scroll::-webkit-scrollbar-thumb { background: #2a2a2a; border-radius: 2px; }
+        .sb-section { display: none; }
+        .sb-section.active { display: block; }
+        .sb-section h3 {
+            font-size: 10px; text-transform: uppercase; letter-spacing: .1em;
+            color: rgba(255,255,255,.3); margin: 10px 3px 7px; font-weight: 600;
+        }
+        .site-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+        .site-card {
+            display: flex; flex-direction: column; align-items: center; gap: 4px;
+            background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.07);
+            border-radius: 9px; padding: 9px 5px; cursor: pointer; text-align: center;
+            transition: background .12s;
+        }
+        .site-card:hover { background: rgba(255,255,255,.09); }
+        .site-emoji { font-size: 20px; line-height: 1; }
+        .site-card img { width: 22px; height: 22px; border-radius: 4px; }
+        .site-card span { font-size: 11px; color: #bbb; line-height: 1.3; word-break: break-word; }
+
+        /* Sidebar edge tab */
+        #sidebar-tab {
+            width: 14px; flex-shrink: 0; background: #1a1a1a; border: none;
+            border-right: 1px solid #2a2a2a; color: #444; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 10px; transition: background .15s, color .15s;
+        }
+        #sidebar-tab:hover { background: #252525; color: #aaa; }
+
+        /* Bookmarks */
+        .bm-item {
+            display: flex; align-items: center; gap: 7px;
+            background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.07);
+            border-radius: 8px; padding: 7px 9px; cursor: pointer;
+            transition: background .12s; margin-bottom: 4px;
+        }
+        .bm-item:hover { background: rgba(255,255,255,.08); }
+        .bm-title { flex: 1; font-size: 12px; color: #ccc; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .bm-host { font-size: 10px; color: #555; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .bm-del { background: none; border: none; color: #444; cursor: pointer; font-size: 13px; padding: 2px 4px; border-radius: 3px; flex-shrink: 0; }
+        .bm-del:hover { color: #ff6666; background: rgba(255,60,60,.12); }
+        .bm-empty { font-size: 12px; color: rgba(255,255,255,.22); text-align: center; padding: 18px 8px; line-height: 1.7; }
+
+        /* Browser content */
+        .browser-content { flex: 1; position: relative; overflow: hidden; }
+        #loading-overlay {
+            position: absolute; inset: 0; background: #121212;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            z-index: 40; opacity: 0; pointer-events: none; transition: opacity .25s;
+        }
+        #loading-overlay.visible { opacity: 1; pointer-events: all; }
+        .spinner { width: 36px; height: 36px; border: 3px solid rgba(74,144,226,.12); border-top-color: #4a90e2; border-radius: 50%; animation: spin .75s linear infinite; margin-bottom: 12px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        #loading-overlay p { color: rgba(255,255,255,.3); font-size: 13px; }
+
+        /* Home screen */
+        .home-screen {
+            position: absolute; inset: 0;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            background: #121212; z-index: 10;
+        }
+        .home-screen.hidden { display: none; }
+        .home-title {
+            font-size: 34px; font-weight: 800; letter-spacing: .05em;
+            background: linear-gradient(135deg, #4a90e2, #9b59b6);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+            margin-bottom: 6px;
+        }
+        .home-sub { color: rgba(255,255,255,.35); font-size: 13px; margin-bottom: 26px; }
+        .engine-row { display: flex; gap: 7px; flex-wrap: wrap; justify-content: center; }
+        .eng-btn {
+            display: flex; align-items: center; gap: 5px;
+            background: rgba(255,255,255,.05); color: rgba(255,255,255,.5);
+            border: 1px solid rgba(255,255,255,.1); border-radius: 50px;
+            padding: 5px 12px; font-family: inherit; font-size: 12px; cursor: pointer;
+            transition: background .15s, color .15s, border-color .15s;
+        }
+        .eng-btn img { width: 12px; height: 12px; }
+        .eng-btn:hover { background: rgba(255,255,255,.1); color: #fff; border-color: rgba(255,255,255,.25); }
+        .eng-btn.active { background: rgba(74,144,226,.18); color: #fff; border-color: rgba(74,144,226,.45); }
+        #proxy-mode-badge {
+            margin-top: 14px; font-size: 11px; color: rgba(255,255,255,.25);
+            display: flex; align-items: center; gap: 5px;
+        }
+        .badge-dot { width: 6px; height: 6px; border-radius: 50%; background: #4caf50; }
+
+        /* Tab iframes */
+        .tab-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: none; background: #fff; display: none; }
+        .tab-frame.active { display: block; }
+
+        /* ═══ SETTINGS ═══ */
+        #settings-overlay {
+            display: none; position: fixed; inset: 0; background: rgba(0,0,0,.7); z-index: 500;
+            align-items: center; justify-content: center;
+        }
+        #settings-overlay.open { display: flex; }
+        #settings-panel {
+            background: #1e1e1e; border: 1px solid #2d2d2d; border-radius: 16px;
+            padding: 24px 28px; width: 410px; max-width: 92vw; max-height: 85vh; overflow-y: auto;
+            box-shadow: 0 24px 64px rgba(0,0,0,.75);
+            scrollbar-width: thin; scrollbar-color: #333 transparent;
+        }
+        #settings-panel::-webkit-scrollbar { width: 4px; }
+        #settings-panel::-webkit-scrollbar-thumb { background: #333; }
+        #settings-panel h2 { font-size: 16px; margin-bottom: 18px; }
+        .sg { margin-bottom: 16px; }
+        .sg > label { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .07em; color: rgba(255,255,255,.4); margin-bottom: 7px; }
+        .sg select { width: 100%; background: #252525; border: 1px solid #333; border-radius: 7px; color: #fff; font-family: inherit; font-size: 13px; padding: 7px 11px; outline: none; cursor: pointer; }
+        .sg select:focus { border-color: #4a90e2; }
+        .toggle-row { display: flex; align-items: center; justify-content: space-between; }
+        .toggle-row span { font-size: 13px; color: #ccc; }
+        .toggle { width: 36px; height: 20px; background: #333; border: none; border-radius: 10px; position: relative; cursor: pointer; transition: background .2s; flex-shrink: 0; }
+        .toggle.on { background: #4a90e2; }
+        .toggle::after { content: ''; position: absolute; width: 14px; height: 14px; background: #fff; border-radius: 50%; top: 3px; left: 3px; transition: left .2s; }
+        .toggle.on::after { left: 19px; }
+        .site-add-row { display: flex; gap: 6px; margin-top: 9px; }
+        .site-add-row input { flex: 1; background: #252525; border: 1px solid #333; border-radius: 7px; color: #fff; font-family: inherit; font-size: 12px; padding: 6px 11px; outline: none; }
+        .site-add-row input:focus { border-color: #4a90e2; }
+        .site-add-row button { background: #4a90e2; color: #fff; border: none; border-radius: 7px; padding: 6px 13px; font-size: 12px; cursor: pointer; font-family: inherit; }
+        .site-add-row button:hover { background: #357abd; }
+        .site-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+        .site-chip { display: flex; align-items: center; gap: 4px; background: #252525; border: 1px solid #333; border-radius: 20px; padding: 3px 9px; font-size: 11px; color: #bbb; }
+        .site-chip button { background: none; border: none; color: #555; cursor: pointer; font-size: 12px; padding: 0 1px; line-height: 1; }
+        .site-chip button:hover { color: #ff6666; }
+        .sg-note { font-size: 11px; color: rgba(255,255,255,.28); margin-top: 6px; line-height: 1.5; }
+        .hidden-block { display: none; }
+        .settings-close { width: 100%; background: #252525; border: 1px solid #333; color: #fff; border-radius: 7px; padding: 9px; font-family: inherit; font-size: 13px; cursor: pointer; transition: background .2s; margin-top: 6px; }
+        .settings-close:hover { background: #2e2e2e; }
+
+        /* Replit badge — bottom left */
+        #replit-badge-container, [data-replit-badge], .replit-badge-root { left: 10px !important; right: auto !important; bottom: 10px !important; }
+    </style>
+</head>
+<body>
+
+<!-- ═══ SPLASH ═══ -->
+<div id="splash">
+    <div class="splash-logo">NMHUB</div>
+    <div class="splash-tagline">YOUR GATEWAY TO THE FREE WEB</div>
+    <div class="splash-bar-wrap"><div class="splash-bar" id="splash-bar"></div></div>
+</div>
+
+<!-- ═══ TAB BAR ═══ -->
+<div id="tab-bar">
+    <button id="btn-new-tab" title="New tab">+</button>
+</div>
+
+<!-- ═══ NAVBAR ═══ -->
+<div class="browser-navbar">
+    <button class="icon-btn" id="btn-sidebar" title="Toggle sidebar">☰</button>
+    <button class="nav-btn" id="btn-back" title="Back">↩</button>
+    <button class="nav-btn" id="btn-forward" title="Forward">↪</button>
+    <button class="nav-btn" id="btn-reload" title="Reload">⟳</button>
+    <div class="address-bar-wrapper" id="address-wrapper">
+        <input type="text" id="urlInput" placeholder="Search or enter a URL…" autocomplete="off" />
+        <div id="autocomplete-list"></div>
+    </div>
+    <button class="go-btn" id="btn-go">Go</button>
+    <button id="btn-bookmark" title="Bookmark">☆</button>
+    <button class="icon-btn" id="btn-settings" title="Settings">⚙</button>
+</div>
+
+<!-- ═══ MAIN ROW ═══ -->
+<div id="main-row">
+
+    <div id="sidebar">
+        <div id="sidebar-inner">
+            <div id="sidebar-header">
+                <div class="sidebar-logo">NMHUB</div>
+                <div class="cat-pills" id="cat-pills">
+                    <button class="cat-pill active" data-cat="bookmarks">⭐ Bookmarks</button>
+                    <button class="cat-pill" data-cat="games">🎮 Games</button>
+                    <button class="cat-pill" data-cat="music">🎵 Music</button>
+                    <button class="cat-pill" data-cat="movies">🎬 Movies</button>
+                    <button class="cat-pill" data-cat="social">💬 Social</button>
+                    <button class="cat-pill" data-cat="study">📚 Study</button>
+                    <button class="cat-pill" data-cat="tools">🔧 Tools</button>
+                </div>
+            </div>
+            <div id="sidebar-scroll">
+
+                <div class="sb-section active" data-section="bookmarks">
+                    <h3>Your Bookmarks</h3>
+                    <div id="bookmarks-list"></div>
+                </div>
+
+                <div class="sb-section" data-section="games">
+                    <h3>Popular Games</h3>
+                    <div class="site-grid">
+                        <div class="site-card" data-url="https://www.coolmathgames.com"><span class="site-emoji">🧮</span><span>CoolMath</span></div>
+                        <div class="site-card" data-url="https://poki.com"><span class="site-emoji">🎮</span><span>Poki</span></div>
+                        <div class="site-card" data-url="https://1v1.lol"><span class="site-emoji">🔫</span><span>1v1.LOL</span></div>
+                        <div class="site-card" data-url="https://krunker.io"><span class="site-emoji">🎯</span><span>Krunker.io</span></div>
+                        <div class="site-card" data-url="https://www.chess.com"><span class="site-emoji">♟️</span><span>Chess.com</span></div>
+                        <div class="site-card" data-url="https://slither.io"><span class="site-emoji">🐍</span><span>Slither.io</span></div>
+                        <div class="site-card" data-url="https://agar.io"><span class="site-emoji">🔵</span><span>Agar.io</span></div>
+                        <div class="site-card" data-url="https://www.roblox.com"><span class="site-emoji">🟥</span><span>Roblox</span></div>
+                        <div class="site-card" data-url="https://skribbl.io"><span class="site-emoji">✏️</span><span>skribbl.io</span></div>
+                        <div class="site-card" data-url="https://2048.org"><span class="site-emoji">🔢</span><span>2048</span></div>
+                        <div class="site-card" data-url="https://www.nytimes.com/games/wordle"><span class="site-emoji">📝</span><span>Wordle</span></div>
+                        <div class="site-card" data-url="https://www.miniclip.com"><span class="site-emoji">🕹️</span><span>Miniclip</span></div>
+                    </div>
+                </div>
+
+                <div class="sb-section" data-section="music">
+                    <h3>Music</h3>
+                    <div class="site-grid">
+                        <div class="site-card" data-url="https://open.spotify.com"><span class="site-emoji">🎵</span><span>Spotify</span></div>
+                        <div class="site-card" data-url="https://soundcloud.com"><span class="site-emoji">☁️</span><span>SoundCloud</span></div>
+                        <div class="site-card" data-url="https://music.youtube.com"><span class="site-emoji">▶️</span><span>YT Music</span></div>
+                        <div class="site-card" data-url="https://www.pandora.com"><span class="site-emoji">📻</span><span>Pandora</span></div>
+                        <div class="site-card" data-url="https://www.last.fm"><span class="site-emoji">🎶</span><span>Last.fm</span></div>
+                        <div class="site-card" data-url="https://www.deezer.com"><span class="site-emoji">🎧</span><span>Deezer</span></div>
+                        <div class="site-card" data-url="https://genius.com"><span class="site-emoji">💡</span><span>Genius</span></div>
+                        <div class="site-card" data-url="https://www.shazam.com"><span class="site-emoji">🔍</span><span>Shazam</span></div>
+                    </div>
+                </div>
+
+                <div class="sb-section" data-section="movies">
+                    <h3>Movies &amp; Video</h3>
+                    <div class="site-grid">
+                        <div class="site-card" data-url="https://www.youtube.com"><span class="site-emoji">📺</span><span>YouTube</span></div>
+                        <div class="site-card" data-url="https://www.twitch.tv"><span class="site-emoji">🟣</span><span>Twitch</span></div>
+                        <div class="site-card" data-url="https://www.netflix.com"><span class="site-emoji">🎬</span><span>Netflix</span></div>
+                        <div class="site-card" data-url="https://www.crunchyroll.com"><span class="site-emoji">🍜</span><span>Crunchyroll</span></div>
+                        <div class="site-card" data-url="https://www.imdb.com"><span class="site-emoji">⭐</span><span>IMDb</span></div>
+                        <div class="site-card" data-url="https://www.dailymotion.com"><span class="site-emoji">🎞️</span><span>Dailymotion</span></div>
+                        <div class="site-card" data-url="https://www.disneyplus.com"><span class="site-emoji">🏰</span><span>Disney+</span></div>
+                        <div class="site-card" data-url="https://www.primevideo.com"><span class="site-emoji">📦</span><span>Prime Video</span></div>
+                    </div>
+                </div>
+
+                <div class="sb-section" data-section="social">
+                    <h3>Social</h3>
+                    <div class="site-grid">
+                        <div class="site-card" data-url="https://www.reddit.com"><span class="site-emoji">🔶</span><span>Reddit</span></div>
+                        <div class="site-card" data-url="https://twitter.com"><span class="site-emoji">🐦</span><span>Twitter / X</span></div>
+                        <div class="site-card" data-url="https://www.instagram.com"><span class="site-emoji">📸</span><span>Instagram</span></div>
+                        <div class="site-card" data-url="https://discord.com/app"><span class="site-emoji">💬</span><span>Discord</span></div>
+                        <div class="site-card" data-url="https://www.tiktok.com"><span class="site-emoji">🎵</span><span>TikTok</span></div>
+                        <div class="site-card" data-url="https://www.snapchat.com"><span class="site-emoji">👻</span><span>Snapchat</span></div>
+                        <div class="site-card" data-url="https://www.pinterest.com"><span class="site-emoji">📌</span><span>Pinterest</span></div>
+                        <div class="site-card" data-url="https://www.tumblr.com"><span class="site-emoji">📓</span><span>Tumblr</span></div>
+                    </div>
+                </div>
+
+                <div class="sb-section" data-section="study">
+                    <h3>Study &amp; Learning</h3>
+                    <div class="site-grid">
+                        <div class="site-card" data-url="https://en.wikipedia.org"><span class="site-emoji">📖</span><span>Wikipedia</span></div>
+                        <div class="site-card" data-url="https://www.khanacademy.org"><span class="site-emoji">🎓</span><span>Khan Academy</span></div>
+                        <div class="site-card" data-url="https://quizlet.com"><span class="site-emoji">🃏</span><span>Quizlet</span></div>
+                        <div class="site-card" data-url="https://www.wolframalpha.com"><span class="site-emoji">🧠</span><span>Wolfram Alpha</span></div>
+                        <div class="site-card" data-url="https://scholar.google.com"><span class="site-emoji">🔬</span><span>Scholar</span></div>
+                        <div class="site-card" data-url="https://www.duolingo.com"><span class="site-emoji">🦉</span><span>Duolingo</span></div>
+                        <div class="site-card" data-url="https://www.coursera.org"><span class="site-emoji">🏫</span><span>Coursera</span></div>
+                        <div class="site-card" data-url="https://www.desmos.com/calculator"><span class="site-emoji">📊</span><span>Desmos</span></div>
+                    </div>
+                </div>
+
+                <div class="sb-section" data-section="tools">
+                    <h3>Tools &amp; Productivity</h3>
+                    <div class="site-grid">
+                        <div class="site-card" data-url="https://drive.google.com"><span class="site-emoji">💾</span><span>Drive</span></div>
+                        <div class="site-card" data-url="https://docs.google.com"><span class="site-emoji">📄</span><span>Docs</span></div>
+                        <div class="site-card" data-url="https://github.com"><span class="site-emoji">🐙</span><span>GitHub</span></div>
+                        <div class="site-card" data-url="https://replit.com"><span class="site-emoji">💻</span><span>Replit</span></div>
+                        <div class="site-card" data-url="https://www.canva.com"><span class="site-emoji">🎨</span><span>Canva</span></div>
+                        <div class="site-card" data-url="https://www.notion.so"><span class="site-emoji">📋</span><span>Notion</span></div>
+                        <div class="site-card" data-url="https://translate.google.com"><span class="site-emoji">🌐</span><span>Translate</span></div>
+                        <div class="site-card" data-url="https://chatgpt.com"><span class="site-emoji">🤖</span><span>ChatGPT</span></div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <button id="sidebar-tab" title="Toggle sidebar"><span id="sb-arrow">‹</span></button>
+
+    <div class="browser-content" id="browser-content">
+        <div id="loading-overlay"><div class="spinner"></div><p>Loading…</p></div>
+        <div class="home-screen" id="homeScreen">
+            <div class="home-title">NMHUB</div>
+            <p class="home-sub">Your gateway to the free web.</p>
+            <div class="engine-row" id="engineRow">
+                <button class="eng-btn active" data-engine="https://www.google.com/search?q=%s">
+                    <img src="https://www.google.com/favicon.ico" onerror="this.style.display='none'" alt="">Google
+                </button>
+                <button class="eng-btn" data-engine="https://duckduckgo.com/?q=%s">
+                    <img src="https://duckduckgo.com/favicon.ico" onerror="this.style.display='none'" alt="">DuckDuckGo
+                </button>
+                <button class="eng-btn" data-engine="https://www.bing.com/search?q=%s">
+                    <img src="https://www.bing.com/favicon.ico" onerror="this.style.display='none'" alt="">Bing
+                </button>
+            </div>
+            <div id="proxy-mode-badge"><span class="badge-dot"></span> Server proxy active</div>
+        </div>
+    </div>
+
+</div>
+
+<!-- ═══ SETTINGS ═══ -->
+<div id="settings-overlay">
+    <div id="settings-panel">
+        <h2>⚙ Settings</h2>
+
+        <div class="sg">
+            <label>Default Search Engine</label>
+            <select id="setting-engine">
+                <option value="https://www.google.com/search?q=%s">Google</option>
+                <option value="https://duckduckgo.com/?q=%s">DuckDuckGo</option>
+                <option value="https://www.bing.com/search?q=%s">Bing</option>
+            </select>
+        </div>
+
+        <div class="sg">
+            <label>Proxy Mode</label>
+            <select id="setting-proxy-mode">
+                <option value="always">Always use proxy (Recommended)</option>
+                <option value="never">Never proxy (Direct iframe)</option>
+            </select>
+            <p class="sg-note">Proxy fetches pages through the server, hiding your request. Direct loads the URL straight into the iframe.</p>
+        </div>
+
+        <div class="sg">
+            <label>Direct iframe Sites</label>
+            <p class="sg-note" style="margin-bottom:8px">These domains always load directly in the iframe, bypassing the proxy.</p>
+            <div class="site-add-row">
+                <input type="text" id="iframe-site-input" placeholder="e.g. google.com" />
+                <button id="iframe-site-add">Add</button>
+            </div>
+            <div class="site-chips" id="iframe-site-chips"></div>
+        </div>
+
+        <div class="sg">
+            <label>Autocomplete Suggestions</label>
+            <div class="toggle-row">
+                <span>Show suggestions as you type</span>
+                <button class="toggle on" id="toggle-ac"></button>
+            </div>
+        </div>
+
+        <div class="sg">
+            <label>Tab Cloaking</label>
+            <div class="toggle-row">
+                <span>Disguise tab as Google Docs</span>
+                <button class="toggle" id="toggle-cloak"></button>
+            </div>
+        </div>
+
+        <button class="settings-close" id="btn-close-settings">Done</button>
+    </div>
+</div>
+
+<!-- Elfsight AI Chatbot -->
+<script src="https://elfsightcdn.com/platform.js" async></script>
+<div class="elfsight-app-51f20ba8-8029-4f9e-a976-38671763ba7d" data-elfsight-app-lazy></div>
+
+<script>
+(function () {
+'use strict';
+
+// ── DOM refs ──────────────────────────────────────────────────────────────
+const urlInput       = document.getElementById('urlInput');
+const settingsOv     = document.getElementById('settings-overlay');
+const homeScreen     = document.getElementById('homeScreen');
+const browserContent = document.getElementById('browser-content');
+const tabBar         = document.getElementById('tab-bar');
+const loadingOv      = document.getElementById('loading-overlay');
+const sidebar        = document.getElementById('sidebar');
+const sbArrow        = document.getElementById('sb-arrow');
+const bmBtn          = document.getElementById('btn-bookmark');
+const acList         = document.getElementById('autocomplete-list');
+
+// ── Splash ────────────────────────────────────────────────────────────────
+(function () {
+    const splash = document.getElementById('splash');
+    const bar    = document.getElementById('splash-bar');
+    bar.offsetWidth;
+    bar.style.width = '100%';
+    setTimeout(() => {
+        splash.classList.add('fade-out');
+        setTimeout(() => splash.classList.add('gone'), 520);
+    }, 1200);
+})();
+
+// ── Prefs ─────────────────────────────────────────────────────────────────
+const prefs = {
+    engine:      lsGet('pref-engine')      || 'https://www.google.com/search?q=%s',
+    autocomplete:lsGet('pref-ac')          !== 'false',
+    cloak:       lsGet('pref-cloak')       === 'true',
+    proxyMode:   lsGet('pref-proxy-mode')  || 'always',
+    iframeSites: lsGetJ('pref-iframe-sites'),
+    sidebarOpen: lsGet('pref-sidebar')     !== 'false',
+    bookmarks:   lsGetJ('pref-bookmarks'),
+};
+function lsGet(k)  { return localStorage.getItem(k); }
+function lsGetJ(k) { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch { return []; } }
+function save() {
+    localStorage.setItem('pref-engine',       prefs.engine);
+    localStorage.setItem('pref-ac',           prefs.autocomplete);
+    localStorage.setItem('pref-cloak',        prefs.cloak);
+    localStorage.setItem('pref-proxy-mode',   prefs.proxyMode);
+    localStorage.setItem('pref-iframe-sites', JSON.stringify(prefs.iframeSites));
+    localStorage.setItem('pref-sidebar',      prefs.sidebarOpen);
+    localStorage.setItem('pref-bookmarks',    JSON.stringify(prefs.bookmarks));
+}
+
+// ── Apply prefs ───────────────────────────────────────────────────────────
+document.getElementById('setting-engine').value     = prefs.engine;
+document.getElementById('setting-proxy-mode').value = prefs.proxyMode;
+setToggle('toggle-ac',    prefs.autocomplete);
+setToggle('toggle-cloak', prefs.cloak);
+syncEngBtns(prefs.engine);
+applyCloak(prefs.cloak);
+applySidebar(prefs.sidebarOpen);
+renderChips('iframe-site-chips', prefs.iframeSites, 'iframeSites');
+renderBookmarks();
+
+function setToggle(id, on) { document.getElementById(id).classList.toggle('on', on); }
+function syncEngBtns(e) { document.querySelectorAll('.eng-btn').forEach(b => b.classList.toggle('active', b.dataset.engine === e)); }
+function applyCloak(on) {
+    document.title = on ? 'Google Docs' : 'NMHUB';
+    let lnk = document.querySelector("link[rel~='icon']");
+    if (!lnk) { lnk = document.createElement('link'); lnk.rel = 'icon'; document.head.appendChild(lnk); }
+    lnk.href = on ? 'https://ssl.gstatic.com/docs/documents/images/kix-favicon7.ico' : '/favicon.ico';
+}
+function applySidebar(open) {
+    sidebar.classList.toggle('collapsed', !open);
+    sbArrow.textContent = open ? '‹' : '›';
+}
+
+// ── Chips ─────────────────────────────────────────────────────────────────
+function renderChips(containerId, arr, key) {
+    const c = document.getElementById(containerId);
+    c.innerHTML = arr.length ? arr.map((s, i) =>
+        `<div class="site-chip">${escH(s)}<button data-i="${i}" data-key="${key}" title="Remove">×</button></div>`
+    ).join('') : '';
+    c.querySelectorAll('button[data-i]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            prefs[btn.dataset.key].splice(+btn.dataset.i, 1);
+            save(); renderChips(containerId, prefs[btn.dataset.key], btn.dataset.key);
+        });
+    });
+}
+function addToList(inputId, chipsId, key) {
+    const inp = document.getElementById(inputId);
+    const val = inp.value.trim().replace(/^https?:\/\//i,'').replace(/\/.*/,'').toLowerCase();
+    if (val && !prefs[key].includes(val)) { prefs[key].push(val); save(); renderChips(chipsId, prefs[key], key); }
+    inp.value = '';
+}
+
+// ── Bookmarks ─────────────────────────────────────────────────────────────
+function renderBookmarks() {
+    const list = document.getElementById('bookmarks-list');
+    if (!prefs.bookmarks.length) {
+        list.innerHTML = '<div class="bm-empty">No bookmarks yet.<br>Click ☆ while browsing<br>to save a page.</div>';
+        return;
+    }
+    list.innerHTML = prefs.bookmarks.map((bm, i) => `
+        <div class="bm-item" data-url="${escH(bm.url)}">
+            <div style="flex:1;min-width:0">
+                <div class="bm-title">${escH(bm.title)}</div>
+                <div class="bm-host">${escH(bm.host)}</div>
+            </div>
+            <button class="bm-del" data-i="${i}" title="Remove">✕</button>
+        </div>`).join('');
+    list.querySelectorAll('.bm-item').forEach(el => {
+        el.addEventListener('click', e => {
+            if (e.target.classList.contains('bm-del')) return;
+            urlInput.value = el.dataset.url; navigate();
+        });
+    });
+    list.querySelectorAll('.bm-del').forEach(btn => {
+        btn.addEventListener('click', e => {
+            e.stopPropagation();
+            prefs.bookmarks.splice(+btn.dataset.i, 1);
+            save(); renderBookmarks(); syncBookmarkBtn();
+        });
+    });
+}
+
+function syncBookmarkBtn() {
+    const tab = tabs.find(t => t.id === activeTabId);
+    const url = tab?.url || null;
+    const saved = url && prefs.bookmarks.some(b => b.url === url);
+    bmBtn.textContent = saved ? '★' : '☆';
+    bmBtn.classList.toggle('saved', !!saved);
+}
+
+bmBtn.addEventListener('click', () => {
+    const tab = tabs.find(t => t.id === activeTabId);
+    if (!tab?.url) return;
+    const idx = prefs.bookmarks.findIndex(b => b.url === tab.url);
+    if (idx >= 0) {
+        prefs.bookmarks.splice(idx, 1);
+    } else {
+        let host = ''; try { host = new URL(tab.url).hostname; } catch {}
+        prefs.bookmarks.unshift({ url: tab.url, title: tab.title || host, host });
+    }
+    save(); renderBookmarks(); syncBookmarkBtn();
+});
+
+// ── Settings ──────────────────────────────────────────────────────────────
+document.getElementById('btn-settings').addEventListener('click',       () => settingsOv.classList.add('open'));
+document.getElementById('btn-close-settings').addEventListener('click', () => settingsOv.classList.remove('open'));
+settingsOv.addEventListener('click', e => { if (e.target === settingsOv) settingsOv.classList.remove('open'); });
+document.getElementById('setting-engine').addEventListener('change', e => { prefs.engine = e.target.value; syncEngBtns(prefs.engine); save(); });
+document.getElementById('setting-proxy-mode').addEventListener('change', e => { prefs.proxyMode = e.target.value; save(); });
+document.getElementById('iframe-site-add').addEventListener('click', () => addToList('iframe-site-input','iframe-site-chips','iframeSites'));
+document.getElementById('iframe-site-input').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('iframe-site-add').click(); });
+document.getElementById('toggle-ac').addEventListener('click', function () { prefs.autocomplete = !prefs.autocomplete; setToggle('toggle-ac', prefs.autocomplete); if (!prefs.autocomplete) closeAC(); save(); });
+document.getElementById('toggle-cloak').addEventListener('click', function () { prefs.cloak = !prefs.cloak; setToggle('toggle-cloak', prefs.cloak); applyCloak(prefs.cloak); save(); });
+
+// ── Sidebar ───────────────────────────────────────────────────────────────
+function toggleSidebar() { prefs.sidebarOpen = !prefs.sidebarOpen; applySidebar(prefs.sidebarOpen); save(); }
+document.getElementById('btn-sidebar').addEventListener('click', toggleSidebar);
+document.getElementById('sidebar-tab').addEventListener('click', toggleSidebar);
+
+document.querySelectorAll('.cat-pill').forEach(pill => {
+    pill.addEventListener('click', () => {
+        document.querySelectorAll('.cat-pill').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.sb-section').forEach(s => s.classList.remove('active'));
+        pill.classList.add('active');
+        document.querySelector(`.sb-section[data-section="${pill.dataset.cat}"]`).classList.add('active');
+    });
+});
+document.querySelectorAll('.site-card').forEach(card => {
+    card.addEventListener('click', () => { if (card.dataset.url) { urlInput.value = card.dataset.url; navigate(); } });
+});
+document.querySelectorAll('.eng-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        prefs.engine = btn.dataset.engine; syncEngBtns(prefs.engine);
+        document.getElementById('setting-engine').value = prefs.engine; save();
+    });
+});
+
+// ── Tab system ────────────────────────────────────────────────────────────
+let tabs = [], activeTabId = null;
+
+function createTab(url) {
+    const id = Date.now() + Math.random();
+    const iframe = document.createElement('iframe');
+    iframe.className = 'tab-frame';
+    iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-top-navigation-by-user-activation');
+    iframe.src = 'about:blank';
+    browserContent.appendChild(iframe);
+    iframe.addEventListener('load', () => {
+        hideLoader();
+        try {
+            const t = iframe.contentDocument?.title;
+            if (t && t !== 'about:blank') updateTabTitle(id, t);
+        } catch {}
+        syncBookmarkBtn();
+    });
+    const tab = { id, title: 'New Tab', url: null, iframe };
+    tabs.push(tab);
+    renderTabBar();
+    switchToTab(id);
+    if (url) navigateTo(url);
+    return id;
+}
+
+function closeTab(id) {
+    const idx = tabs.findIndex(t => t.id === id);
+    if (idx < 0) return;
+    tabs[idx].iframe.remove(); tabs.splice(idx, 1);
+    if (!tabs.length) { createTab(); return; }
+    if (activeTabId === id) switchToTab(tabs[Math.min(idx, tabs.length - 1)].id);
+    renderTabBar();
+}
+
+function switchToTab(id) {
+    activeTabId = id;
+    const tab = tabs.find(t => t.id === id); if (!tab) return;
+    tabs.forEach(t => t.iframe.classList.toggle('active', t.id === id));
+    if (tab.url) { homeScreen.classList.add('hidden'); urlInput.value = tab.url; }
+    else         { homeScreen.classList.remove('hidden'); urlInput.value = ''; }
+    renderTabBar(); syncBookmarkBtn();
+}
+
+function updateTabTitle(id, title) {
+    const t = tabs.find(t => t.id === id);
+    if (t) { t.title = title || 'New Tab'; renderTabBar(); }
+}
+
+function renderTabBar() {
+    const nb = document.getElementById('btn-new-tab');
+    tabBar.innerHTML = '';
+    tabs.forEach(tab => {
+        const el = document.createElement('div');
+        el.className = 'tab' + (tab.id === activeTabId ? ' active' : '');
+        el.innerHTML = `<span class="tab-title">${escH(tab.title)}</span><button class="tab-close" title="Close">×</button>`;
+        el.addEventListener('click', e => { if (!e.target.classList.contains('tab-close')) switchToTab(tab.id); });
+        el.querySelector('.tab-close').addEventListener('click', e => { e.stopPropagation(); closeTab(tab.id); });
+        tabBar.appendChild(el);
+    });
+    tabBar.appendChild(nb);
+}
+
+document.getElementById('btn-new-tab').addEventListener('click', () => createTab());
+
+// ── Loading ───────────────────────────────────────────────────────────────
+function showLoader() { loadingOv.classList.add('visible'); }
+function hideLoader() { loadingOv.classList.remove('visible'); }
+
+// ── Autocomplete ──────────────────────────────────────────────────────────
+let acItems = [], acFocused = -1, acTimer = null;
+function closeAC() { acList.classList.remove('open'); acList.innerHTML = ''; acItems = []; acFocused = -1; }
+function renderAC(sugs) {
+    if (!sugs.length) { closeAC(); return; }
+    acItems = sugs; acFocused = -1;
+    acList.innerHTML = sugs.map((s, i) => `<div class="ac-item" data-i="${i}">🔍 ${escH(s)}</div>`).join('');
+    acList.classList.add('open');
+    acList.querySelectorAll('.ac-item').forEach(el => {
+        el.addEventListener('mousedown', e => { e.preventDefault(); urlInput.value = sugs[+el.dataset.i]; closeAC(); navigate(); });
+    });
+}
+urlInput.addEventListener('input', () => {
+    clearTimeout(acTimer); const q = urlInput.value.trim();
+    if (!prefs.autocomplete || !q) { closeAC(); return; }
+    acTimer = setTimeout(async () => {
+        try { const r = await fetch(`/suggestions?q=${encodeURIComponent(q)}`); renderAC((await r.json()).slice(0, 8)); } catch { closeAC(); }
+    }, 180);
+});
+urlInput.addEventListener('keydown', e => {
+    if (acList.classList.contains('open')) {
+        if (e.key === 'ArrowDown') { e.preventDefault(); acFocused = Math.min(acFocused + 1, acItems.length - 1); hiAC(); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); acFocused = Math.max(acFocused - 1, -1); hiAC(); }
+        else if (e.key === 'Escape') closeAC();
+        else if (e.key === 'Enter') { if (acFocused >= 0) { urlInput.value = acItems[acFocused]; closeAC(); } navigate(); }
+    } else if (e.key === 'Enter') navigate();
+});
+function hiAC() {
+    acList.querySelectorAll('.ac-item').forEach((el, i) => el.classList.toggle('focused', i === acFocused));
+    if (acFocused >= 0) urlInput.value = acItems[acFocused];
+}
+document.addEventListener('click', e => { if (!document.getElementById('address-wrapper').contains(e.target)) closeAC(); });
+
+// ── Proxy logic ───────────────────────────────────────────────────────────
+function hostOf(url) { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; } }
+function matchesList(url, list) {
+    const h = hostOf(url);
+    return list.some(s => h === s || h.endsWith('.' + s) || s.endsWith('.' + h));
+}
+function loadMode(url) {
+    if (matchesList(url, prefs.iframeSites)) return 'direct';
+    return prefs.proxyMode === 'never' ? 'direct' : 'proxy';
+}
+
+// Listen for navigation messages from proxied iframes
+window.addEventListener('message', e => {
+    if (e.data && e.data.type === 'nmhub-nav' && e.data.url) {
+        urlInput.value = e.data.url;
+        navigate();
+    }
+});
+
+// ── Navigation ────────────────────────────────────────────────────────────
+function resolveUrl(input) {
+    input = (input || '').trim(); if (!input) return null;
+    try { return new URL(input).toString(); } catch {}
+    try { const u = new URL('https://' + input); if (u.hostname.includes('.')) return u.toString(); } catch {}
+    return prefs.engine.replace('%s', encodeURIComponent(input));
+}
+
+function navigateTo(url) {
+    const tab = tabs.find(t => t.id === activeTabId); if (!tab) return;
+    const mode = loadMode(url);
+
+    tab.url = url;
+    tab.title = hostOf(url) || 'Loading…';
+    homeScreen.classList.add('hidden');
+    tab.iframe.classList.add('active');
+    urlInput.value = url;
+    renderTabBar();
+    showLoader();
+
+    if (mode === 'proxy') {
+        tab.iframe.src = '/proxy?url=' + encodeURIComponent(url);
+    } else {
+        tab.iframe.src = url;
+    }
+    syncBookmarkBtn();
+}
+
+function navigate() {
+    const url = resolveUrl(urlInput.value);
+    if (!url) return;
+    closeAC();
+    navigateTo(url);
+}
+
+document.getElementById('btn-go').addEventListener('click', navigate);
+document.getElementById('btn-back').addEventListener('click', () => {
+    const t = tabs.find(t => t.id === activeTabId);
+    try { t?.iframe.contentWindow.history.back(); } catch { }
+});
+document.getElementById('btn-forward').addEventListener('click', () => {
+    const t = tabs.find(t => t.id === activeTabId);
+    try { t?.iframe.contentWindow.history.forward(); } catch { }
+});
+document.getElementById('btn-reload').addEventListener('click', () => {
+    const t = tabs.find(t => t.id === activeTabId);
+    if (t?.url) { showLoader(); navigateTo(t.url); }
+});
+
+// ── Helpers ───────────────────────────────────────────────────────────────
+function escH(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ── Boot ──────────────────────────────────────────────────────────────────
+createTab();
+
+})();
+</script>
+</body>
+</html>
